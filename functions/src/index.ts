@@ -5,6 +5,7 @@ export { cleanupExpiredFlyers } from './cleanupFlyers';
 export { deleteAccount } from './deleteAccount';
 export { verifyPaystackPayment } from './paystack';
 export { onBatchCreatedSendSms } from './sms';
+export { eventPreview } from './eventPreview';
 
 const groqApiKey = defineSecret('GROQ_API_KEY');
 

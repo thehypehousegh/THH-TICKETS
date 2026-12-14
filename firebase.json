@@ -4,6 +4,10 @@
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       {
+        "source": "/e/**",
+        "function": "eventPreview"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }
