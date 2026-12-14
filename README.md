@@ -227,6 +227,22 @@ Wigal in Ghana), usually a shared short code with a menu path, and typically
 some paperwork/fees. There's a `ussdShortCode` field already reserved on the
 event record for whenever that's set up.
 
+## Rich link previews (WhatsApp, Facebook, X, Telegram, ...)
+
+Pasting an event's link (`https://thh-tickets.web.app/e/{eventId}`) into a
+chat or social post now shows a proper preview card -- the event's flyer as
+the thumbnail, its name/venue/date as the title, and a short description --
+instead of a generic "THH Events" card with no image. Since this is a
+client-rendered SPA, link-preview crawlers (which never run JavaScript)
+would otherwise only ever see the one static `index.html`, title and all.
+`functions/src/eventPreview.ts`, routed to by a `/e/**` rewrite in
+`firebase.json`, detects known crawler user agents and serves that same
+`index.html` with the event's own Open Graph/Twitter Card meta tags swapped
+in; everyone else (real browsers) gets the identical page Hosting would have
+served anyway. **Needs `firebase deploy --only functions,hosting` to take
+effect** -- both the new function and the hosting rewrite have to ship
+together.
+
 ## Setting up an event (host app)
 
 1. Sign up with an email, password, organizer name, contact, and (optional)
