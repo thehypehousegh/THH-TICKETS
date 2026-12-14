@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { QRCodeSVG } from 'qrcode.react';
-import { getEvent, getCodeByValue } from '../data/queries';
-import { longWhen } from '../utils/codes';
-import { Card } from '../components/ui';
+import { getEvent, getCodeByValue, getBatch } from '../data/queries';
+import { TicketCard } from '../components/TicketCard';
 import type { CodeRecord, EventRecord } from '../data/types';
 
 /**
- * Public, no-login QR view for one issued ticket code -- linked to from the
+ * Public, no-login ticket view for one issued code -- linked to from the
  * on-screen payment confirmation today, and from the future SMS ticket
  * delivery (functions/src/sms.ts) once a provider is wired up. The URL
  * carries eventId + code rather than a bare global code so the lookup stays
@@ -18,14 +16,21 @@ export function TicketView() {
   const { eventId, code } = useParams<{ eventId: string; code: string }>();
   const [event, setEvent] = useState<EventRecord | null>(null);
   const [ticket, setTicket] = useState<CodeRecord | null>(null);
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerContact, setBuyerContact] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!eventId || !code) return;
     Promise.all([getEvent(eventId), getCodeByValue(eventId, code)])
-      .then(([e, c]) => {
+      .then(async ([e, c]) => {
         setEvent(e);
         setTicket(c);
+        if (c) {
+          const batch = await getBatch(eventId, c.batchId);
+          setBuyerName(batch?.person ?? '');
+          setBuyerContact(batch?.contact ?? '');
+        }
       })
       .finally(() => setLoading(false));
   }, [eventId, code]);
@@ -35,27 +40,12 @@ export function TicketView() {
 
   return (
     <div className="mx-auto max-w-sm px-4 py-12">
-      <Card className="flex flex-col items-center gap-4 text-center">
-        <div>
-          <h1 className="text-lg font-semibold text-text">{event.name}</h1>
-          <p className="text-sm text-text-dim">{longWhen(event)}</p>
-          <p className="text-sm text-text-dim">{event.venueName}</p>
-        </div>
-        <div className="rounded-xl bg-white p-4">
-          <QRCodeSVG value={ticket.code} size={200} />
-        </div>
-        <div>
-          <p className="font-mono text-base text-text">{ticket.code}</p>
-          <p className="text-xs text-text-dim">{ticket.type}</p>
-        </div>
-        {ticket.usedAt ? (
-          <p className="rounded-lg border border-warm/30 bg-warm/10 px-3 py-1.5 text-xs text-warm">
-            Already checked in at {new Date(ticket.usedAt).toLocaleString()}
-          </p>
-        ) : (
-          <p className="text-xs text-text-dim">Show this screen at the door -- no need to print it.</p>
-        )}
-      </Card>
+      <TicketCard event={event} code={ticket} buyerName={buyerName} buyerContact={buyerContact} />
+      <p className="mt-4 text-center text-xs text-text-dim">
+        {ticket.usedAt
+          ? `Already checked in at ${new Date(ticket.usedAt).toLocaleString()}.`
+          : 'Show this screen at the door -- no need to print it.'}
+      </p>
     </div>
   );
 }

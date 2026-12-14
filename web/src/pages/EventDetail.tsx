@@ -206,7 +206,7 @@ export function EventDetail() {
                       <span className="flex items-center gap-2">
                         <span className="text-xs text-text-dim">{c.type}</span>
                         <Link to={`/ticket/${event.id}/${c.code}`} target="_blank" className="text-xs font-sans font-medium text-accent2 hover:underline">
-                          View QR
+                          View ticket
                         </Link>
                       </span>
                     </div>

@@ -174,10 +174,20 @@ export async function generateCodes(
  * the public /ticket/:eventId/:code QR-view page (see TicketView.tsx). Scoped
  * to one event's own codes subcollection, same rule as everything else under
  * events/{eventId}/codes (`allow get, list: if true`) -- no new access is
- * opened up by this query. */
-export async function getCodeByValue(eventId: string, code: string): Promise<CodeRecord | null> {
+ * opened up by this query. The stored doc also carries batchId (added
+ * alongside CodeRecord's own fields when a code is issued -- see
+ * generateCodes below and functions/src/paystack.ts), which the ticket card
+ * needs to look up the buyer's name/contact via getBatch. */
+export async function getCodeByValue(eventId: string, code: string): Promise<(CodeRecord & { batchId: string }) | null> {
   const snap = await getDocs(query(collection(db, 'events', eventId, 'codes'), where('code', '==', code)));
-  return snap.empty ? null : (snap.docs[0].data() as CodeRecord);
+  return snap.empty ? null : (snap.docs[0].data() as CodeRecord & { batchId: string });
+}
+
+/** The buyer/recipient info (name, contact) for one batch -- a code's own
+ * document doesn't carry this, only its parent batch does. */
+export async function getBatch(eventId: string, batchId: string): Promise<Omit<BatchRecord, 'codes'> | null> {
+  const snap = await getDoc(doc(db, 'events', eventId, 'batches', batchId));
+  return snap.exists() ? (snap.data() as Omit<BatchRecord, 'codes'>) : null;
 }
 
 export async function deleteCode(eventId: string, batchId: string, codeId: string): Promise<void> {
