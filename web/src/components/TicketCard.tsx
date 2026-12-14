@@ -62,9 +62,19 @@ export function TicketCard({ event, code, buyerName, buyerContact }: TicketCardP
             <path strokeLinecap="round" strokeLinejoin="round" d="M7 17 17 7M9 7h8v8" />
           </svg>
         </Link>
-        <div>
-          <p className="text-4xl font-extrabold leading-none text-accent2">TKT</p>
-          <p className="text-sm font-semibold uppercase tracking-wide text-white/80">{code.type}</p>
+        <div className="flex items-center gap-2">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="shrink-0 text-accent2">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 1 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 1 0 0-4V8Z"
+            />
+            <path strokeLinecap="round" strokeDasharray="2 2.5" d="M14 7v10" />
+          </svg>
+          <div>
+            <p className="gradient-brand-text text-2xl font-extrabold leading-none">THH</p>
+            <p className="text-sm font-semibold uppercase tracking-wide text-white/80">{code.type}</p>
+          </div>
         </div>
         <div className="shrink-0 rounded-lg bg-white p-2">
           <QRCodeSVG value={code.code} size={84} />
