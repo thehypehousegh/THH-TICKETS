@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../data/AuthContext';
-import { createEvent, updateEvent, getEvent } from '../data/queries';
+import { createEvent, updateEvent, getEvent, setEventStatus } from '../data/queries';
 import { uploadImage } from '../firebase/upload';
 import { abbrFromName } from '../utils/codes';
 import { Button, Card, Field, Input, Textarea } from '../components/ui';
-import type { NewEventInput, TicketType } from '../data/types';
+import type { EventStatus, NewEventInput, TicketType } from '../data/types';
 
 type DraftTicketType = { label: string; code: string; price: string };
 
@@ -29,6 +29,7 @@ export function EventForm() {
   const [flyerUrl, setFlyerUrl] = useState<string | null>(null);
   const [flyerFile, setFlyerFile] = useState<File | null>(null);
   const [tickets, setTickets] = useState<DraftTicketType[]>([{ ...emptyTicket }]);
+  const [status, setStatus] = useState<EventStatus>('draft');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -46,6 +47,7 @@ export function EventForm() {
       setAbbr(e.abbr);
       setThhFirst(e.thhFirst);
       setFlyerUrl(e.flyerUrl);
+      setStatus(e.status);
       setTickets(e.ticketTypes.map((t: TicketType) => ({ label: t.label, code: t.code, price: String(t.price) })));
     });
   }, [eventId]);
@@ -54,9 +56,10 @@ export function EventForm() {
     setTickets((prev) => prev.map((t, idx) => (idx === i ? { ...t, ...patch } : t)));
   }
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!user) return;
+    const publish = new FormData(e.currentTarget).get('intent') === 'publish';
     setSaving(true);
     setError(null);
     try {
@@ -82,9 +85,11 @@ export function EventForm() {
 
       if (isEdit && eventId) {
         await updateEvent(eventId, input);
+        if (publish) await setEventStatus(eventId, 'published');
         navigate(`/dashboard/events/${eventId}`);
       } else {
         const created = await createEvent(user.uid, input);
+        if (publish) await setEventStatus(created.id, 'published');
         navigate(`/dashboard/events/${created.id}`);
       }
     } catch (err) {
@@ -169,7 +174,22 @@ export function EventForm() {
         </Card>
 
         {error && <p className="text-sm text-danger">{error}</p>}
-        <Button type="submit" disabled={saving}>{saving ? 'Saving...' : isEdit ? 'Save changes' : 'Create event'}</Button>
+        {!isEdit || status === 'draft' ? (
+          <div className="flex justify-end gap-3">
+            <Button type="submit" name="intent" value="draft" variant="secondary" disabled={saving}>
+              {saving ? 'Saving...' : 'Save as draft'}
+            </Button>
+            <Button type="submit" name="intent" value="publish" disabled={saving}>
+              {saving ? 'Publishing...' : isEdit ? 'Save & publish' : 'Publish now'}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex justify-end">
+            <Button type="submit" name="intent" value="draft" disabled={saving}>
+              {saving ? 'Saving...' : 'Save changes'}
+            </Button>
+          </div>
+        )}
       </form>
     </div>
   );
