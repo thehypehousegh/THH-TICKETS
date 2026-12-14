@@ -72,7 +72,7 @@ export function TicketCard({ event, code, buyerName, buyerContact }: TicketCardP
       </div>
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-3 p-5 text-sm">
-        <Field label="Price" value={ticketType ? `₵${ticketType.price.toFixed(2)}` : '--'} />
+        <Field label="Price" value={ticketType ? `GHS ${ticketType.price.toFixed(2)}` : '--'} />
         <Field label="Ticket Code" value={code.code} mono align="right" />
         <Field label="Venue Name" value={event.venueName} />
         <div className="text-right">
