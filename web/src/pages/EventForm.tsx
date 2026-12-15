@@ -19,6 +19,7 @@ export function EventForm() {
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [shareBlurb, setShareBlurb] = useState('');
   const [startDate, setStartDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -39,6 +40,7 @@ export function EventForm() {
       if (!e) return;
       setName(e.name);
       setDescription(e.description);
+      setShareBlurb(e.shareBlurb ?? '');
       setStartDate(e.startDate);
       setStartTime(e.startTime);
       setEndDate(e.endDate);
@@ -69,6 +71,7 @@ export function EventForm() {
       const input: NewEventInput = {
         name,
         description,
+        shareBlurb: shareBlurb.trim() || null,
         startDate,
         startTime,
         endDate,
@@ -110,6 +113,18 @@ export function EventForm() {
           </Field>
           <Field label="Description">
             <Textarea rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </Field>
+          <Field label="Share blurb (optional)">
+            <Textarea
+              rows={2}
+              value={shareBlurb}
+              onChange={(e) => setShareBlurb(e.target.value)}
+              placeholder="e.g. Laugh, enjoy, and celebrate with us -- grab your tickets before they're gone!"
+            />
+            <p className="mt-1 text-xs text-text-dim">
+              Short, ad-copy-style text shown when this event's link is shared on WhatsApp, Facebook, X, etc.
+              Leave blank to auto-generate one from the description.
+            </p>
           </Field>
           <Field label="Flyer image">
             <input type="file" accept="image/*" onChange={(e) => setFlyerFile(e.target.files?.[0] ?? null)} className="text-sm text-text-dim" />

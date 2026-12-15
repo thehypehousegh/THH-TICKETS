@@ -70,6 +70,7 @@ export async function createEvent(hostUid: string, input: NewEventInput): Promis
       hostUid,
       name: input.name,
       description: input.description,
+      shareBlurb: input.shareBlurb,
       startDate: input.startDate,
       startTime: input.startTime,
       endDate: input.endDate,
@@ -96,6 +97,7 @@ export async function updateEvent(eventId: string, input: NewEventInput): Promis
   await updateDoc(doc(db, 'events', eventId), {
     name: input.name,
     description: input.description,
+    shareBlurb: input.shareBlurb,
     startDate: input.startDate,
     startTime: input.startTime,
     endDate: input.endDate,

@@ -38,6 +38,11 @@ export interface EventRecord {
   hostUid: string;
   name: string;
   description: string;
+  /** Optional, short ad-copy-style blurb for social link previews (see
+   * functions/src/eventPreview.ts) -- distinct from `description`, which is
+   * the longer, factual text shown on the event page itself. Falls back to
+   * an auto-generated line when blank. */
+  shareBlurb: string | null;
   startDate: string;
   startTime: string;
   endDate: string;
@@ -136,6 +141,7 @@ export interface DiscountRecord {
 export interface NewEventInput {
   name: string;
   description: string;
+  shareBlurb: string | null;
   startDate: string;
   startTime: string;
   endDate: string;

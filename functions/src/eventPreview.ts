@@ -25,9 +25,18 @@ function escapeHtml(s: string): string {
 interface EventDoc {
   name: string;
   description: string;
+  shareBlurb: string | null;
   venueName: string;
   startDate: string;
   flyerUrl: string | null;
+  ticketTypes: { label: string; price: number }[];
+}
+
+function priceLine(ticketTypes: EventDoc['ticketTypes']): string {
+  if (!ticketTypes || ticketTypes.length === 0) return '';
+  const min = Math.min(...ticketTypes.map((t) => t.price));
+  const labels = ticketTypes.map((t) => t.label).join(', ');
+  return `From GHS ${min.toFixed(2)} -- ${labels} available.`;
 }
 
 export const eventPreview = onRequest(async (req, res) => {
@@ -61,9 +70,12 @@ export const eventPreview = onRequest(async (req, res) => {
     const dateStr = event.startDate
       ? new Date(`${event.startDate}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
       : '';
-    const summary = event.description?.trim()
-      ? event.description.trim()
-      : `${event.name} at ${event.venueName}${dateStr ? ` on ${dateStr}` : ''}. Get your tickets now.`;
+    const blurb = event.shareBlurb?.trim()
+      ? event.shareBlurb.trim()
+      : event.description?.trim()
+        ? event.description.trim()
+        : `${event.name} at ${event.venueName}${dateStr ? ` on ${dateStr}` : ''}. Get your tickets now.`;
+    const summary = [blurb, priceLine(event.ticketTypes)].filter(Boolean).join(' ');
     const description = summary.length > 200 ? `${summary.slice(0, 197)}...` : summary;
     const title = [event.name, event.venueName, dateStr].filter(Boolean).join(' -- ');
     const url = `${SITE_BASE_URL}/e/${eventId}`;
