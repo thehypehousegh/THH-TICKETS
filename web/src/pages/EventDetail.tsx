@@ -139,7 +139,7 @@ export function EventDetail() {
                 <p className="mt-2 font-mono text-sm text-accent2">Dial {event.ussdShortCode} to buy via USSD</p>
               )}
             </div>
-            {(organizer || event.venuePin) && (
+            {(organizer || event.venuePin || event.sponsorContact) && (
               <Button variant="secondary" className="shrink-0" onClick={() => setShowMore((v) => !v)}>
                 {showMore ? 'Hide details' : 'View more details'}
               </Button>
@@ -148,46 +148,62 @@ export function EventDetail() {
           {event.description && <p className="mt-4 whitespace-pre-line text-sm text-text">{event.description}</p>}
 
           {showMore && (
-            <div className="mt-4 flex flex-col gap-4 border-t border-divider pt-4 sm:flex-row">
-              {organizer && (
-                <div className="flex flex-1 items-center gap-3 rounded-lg border border-divider bg-surface-hi p-3">
-                  {organizer.logoUrl ? (
-                    <img src={organizer.logoUrl} alt={organizer.name} className="h-12 w-12 rounded-full object-cover" />
-                  ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20 text-sm font-semibold text-accent2">
-                      {organizer.name.slice(0, 2).toUpperCase()}
+            <div className="mt-4 flex flex-col gap-4 border-t border-divider pt-4">
+              <div className="flex flex-col gap-4 sm:flex-row">
+                {organizer && (
+                  <div className="flex flex-1 items-center gap-3 rounded-lg border border-divider bg-surface-hi p-3">
+                    {organizer.logoUrl ? (
+                      <img src={organizer.logoUrl} alt={organizer.name} className="h-12 w-12 rounded-full object-cover" />
+                    ) : (
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/20 text-sm font-semibold text-accent2">
+                        {organizer.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-xs text-text-dim">Organized by</p>
+                      <p className="font-medium text-text">{organizer.name}</p>
+                      <p className="text-xs text-text-dim">{organizer.contact}</p>
                     </div>
-                  )}
-                  <div>
-                    <p className="text-xs text-text-dim">Organized by</p>
-                    <p className="font-medium text-text">{organizer.name}</p>
-                    <p className="text-xs text-text-dim">{organizer.contact}</p>
                   </div>
-                </div>
-              )}
-              {event.venuePin && (
-                <div className="flex-1 overflow-hidden rounded-lg border border-divider">
-                  <iframe
-                    title="Venue location"
-                    src={venueMapEmbedUrl(event.venuePin)}
-                    className="h-40 w-full"
-                    style={{ border: 0 }}
-                    loading="lazy"
-                  />
-                  <a
-                    href={venueDirectionsUrl(event.venuePin)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="block bg-surface-hi px-3 py-2 text-center text-xs font-medium text-accent2 hover:underline"
-                  >
-                    Get directions
-                  </a>
-                </div>
+                )}
+                {event.venuePin && (
+                  <div className="flex-1 overflow-hidden rounded-lg border border-divider">
+                    <iframe
+                      title="Venue location"
+                      src={venueMapEmbedUrl(event.venuePin)}
+                      className="h-40 w-full"
+                      style={{ border: 0 }}
+                      loading="lazy"
+                    />
+                    <a
+                      href={venueDirectionsUrl(event.venuePin)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block bg-surface-hi px-3 py-2 text-center text-xs font-medium text-accent2 hover:underline"
+                    >
+                      Get directions
+                    </a>
+                  </div>
+                )}
+              </div>
+              {event.sponsorContact && (
+                <p className="text-xs text-text-dim">For sponsorship/enquiries: {event.sponsorContact}</p>
               )}
             </div>
           )}
         </div>
       </div>
+
+      {event.sponsorLogos.length > 0 && (
+        <div className="mb-6 rounded-xl border border-divider bg-surface p-4 text-center">
+          <p className="mb-3 text-xs uppercase tracking-wide text-text-dim">In partnership with</p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            {event.sponsorLogos.map((url, i) => (
+              <img key={i} src={url} alt="" className="h-10 rounded-md bg-white object-contain p-1" />
+            ))}
+          </div>
+        </div>
+      )}
 
       <Card className="flex flex-col gap-4">
         <h2 className="text-lg font-medium text-text">Tickets</h2>

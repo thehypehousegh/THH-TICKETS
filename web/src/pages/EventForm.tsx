@@ -8,8 +8,10 @@ import { Button, Card, Field, Input, Textarea } from '../components/ui';
 import type { EventStatus, NewEventInput, TicketType } from '../data/types';
 
 type DraftTicketType = { label: string; code: string; price: string };
+type DraftSponsorLogo = { url: string | null; file: File | null };
 
 const emptyTicket: DraftTicketType = { label: '', code: 'R', price: '0' };
+const emptySponsorLogo: DraftSponsorLogo = { url: null, file: null };
 
 export function EventForm() {
   const { user } = useAuth();
@@ -30,6 +32,8 @@ export function EventForm() {
   const [flyerUrl, setFlyerUrl] = useState<string | null>(null);
   const [flyerFile, setFlyerFile] = useState<File | null>(null);
   const [tickets, setTickets] = useState<DraftTicketType[]>([{ ...emptyTicket }]);
+  const [sponsorContact, setSponsorContact] = useState('');
+  const [sponsorLogos, setSponsorLogos] = useState<DraftSponsorLogo[]>([]);
   const [status, setStatus] = useState<EventStatus>('draft');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -50,6 +54,8 @@ export function EventForm() {
       setThhFirst(e.thhFirst);
       setFlyerUrl(e.flyerUrl);
       setStatus(e.status);
+      setSponsorContact(e.sponsorContact ?? '');
+      setSponsorLogos((e.sponsorLogos ?? []).map((url) => ({ url, file: null })));
       setTickets(e.ticketTypes.map((t: TicketType) => ({ label: t.label, code: t.code, price: String(t.price) })));
     });
   }, [eventId]);
@@ -68,6 +74,12 @@ export function EventForm() {
       let finalFlyerUrl = flyerUrl;
       if (flyerFile) finalFlyerUrl = await uploadImage(user.uid, 'flyer', flyerFile);
 
+      const finalSponsorLogos: string[] = [];
+      for (const logo of sponsorLogos) {
+        if (logo.file) finalSponsorLogos.push(await uploadImage(user.uid, 'sponsor', logo.file));
+        else if (logo.url) finalSponsorLogos.push(logo.url);
+      }
+
       const input: NewEventInput = {
         name,
         description,
@@ -84,6 +96,8 @@ export function EventForm() {
         ticketTypes: tickets
           .filter((t) => t.label.trim())
           .map((t) => ({ label: t.label.trim(), code: t.code.trim() || 'R', price: Number(t.price) || 0 })),
+        sponsorLogos: finalSponsorLogos,
+        sponsorContact: sponsorContact.trim() || null,
       };
 
       if (isEdit && eventId) {
@@ -174,6 +188,49 @@ export function EventForm() {
           ))}
           <Button type="button" variant="secondary" onClick={() => setTickets((prev) => [...prev, { ...emptyTicket }])}>
             Add ticket type
+          </Button>
+        </Card>
+
+        <Card className="flex flex-col gap-4">
+          <h2 className="font-medium text-text">Sponsors (optional)</h2>
+          <Field label="For sponsorship/enquiries, contact">
+            <Input
+              value={sponsorContact}
+              onChange={(e) => setSponsorContact(e.target.value)}
+              placeholder="020 000 0000 or sponsors@example.com"
+            />
+            <p className="mt-1 text-xs text-text-dim">
+              Shown on the public event page under "View more details" -- separate from your own organizer contact,
+              which buyers use.
+            </p>
+          </Field>
+          <div className="flex flex-col gap-3">
+            {sponsorLogos.map((logo, i) => (
+              <div key={i} className="flex items-center gap-3">
+                {(logo.file ? URL.createObjectURL(logo.file) : logo.url) && (
+                  <img
+                    src={logo.file ? URL.createObjectURL(logo.file) : logo.url!}
+                    alt=""
+                    className="h-12 w-12 rounded-lg border border-divider bg-white object-contain p-1"
+                  />
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] ?? null;
+                    setSponsorLogos((prev) => prev.map((l, idx) => (idx === i ? { ...l, file } : l)));
+                  }}
+                  className="flex-1 text-sm text-text-dim"
+                />
+                <Button type="button" variant="ghost" onClick={() => setSponsorLogos((prev) => prev.filter((_, idx) => idx !== i))}>
+                  Remove
+                </Button>
+              </div>
+            ))}
+          </div>
+          <Button type="button" variant="secondary" onClick={() => setSponsorLogos((prev) => [...prev, { ...emptySponsorLogo }])}>
+            Add sponsor logo
           </Button>
         </Card>
 

@@ -243,6 +243,15 @@ served anyway. **Needs `firebase deploy --only functions,hosting` to take
 effect** -- both the new function and the hosting rewrite have to ship
 together.
 
+Two extra, optional fields on the event form feed into this: a **share
+blurb** (short ad-copy text for the preview description, separate from the
+event page's own longer description -- falls back to that description, then
+an auto-generated line, if left blank) and **sponsor logos** (shown as a
+small "In partnership with" strip on the event page, with a separate
+sponsorship/enquiries contact shown under "View more details"). The preview
+description also appends a price line built from the event's own ticket
+types, e.g. "From GHS 200.00 -- Regular, VIP, VVIP available."
+
 ## Setting up an event (host app)
 
 1. Sign up with an email, password, organizer name, contact, and (optional)

@@ -55,6 +55,12 @@ export interface EventRecord {
   thhFirst: boolean;
   ticketTypes: TicketType[];
   ussdShortCode: string | null;
+  /** Public download URLs for sponsor/partner logos, shown as a strip on the
+   * event page. Empty array = no sponsors to show. */
+  sponsorLogos: string[];
+  /** A separate business contact for sponsorship/partnership enquiries --
+   * distinct from the organizer's own contact, which is for buyers. */
+  sponsorContact: string | null;
   status: EventStatus;
   createdAt: string;
 }
@@ -152,6 +158,8 @@ export interface NewEventInput {
   abbr: string;
   thhFirst: boolean;
   ticketTypes: { label: string; code: string; price: number }[];
+  sponsorLogos: string[];
+  sponsorContact: string | null;
 }
 
 export interface TicketSelection {

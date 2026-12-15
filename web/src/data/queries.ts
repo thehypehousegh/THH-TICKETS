@@ -83,6 +83,8 @@ export async function createEvent(hostUid: string, input: NewEventInput): Promis
       thhFirst: input.thhFirst,
       ticketTypes: input.ticketTypes.map((t) => ({ id: uid(), label: t.label, code: t.code, price: t.price })),
       ussdShortCode: null,
+      sponsorLogos: input.sponsorLogos,
+      sponsorContact: input.sponsorContact,
       status: 'draft',
       createdAt,
     };
@@ -108,6 +110,8 @@ export async function updateEvent(eventId: string, input: NewEventInput): Promis
     abbr: input.abbr,
     thhFirst: input.thhFirst,
     ticketTypes: input.ticketTypes.map((t) => ({ id: uid(), label: t.label, code: t.code, price: t.price })),
+    sponsorLogos: input.sponsorLogos,
+    sponsorContact: input.sponsorContact,
   });
 }
 
