@@ -43,30 +43,32 @@ export function Nav() {
   );
 
   return (
-    <header className="sticky top-0 z-20 border-b border-divider bg-bg/80 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <Link to="/" className="gradient-brand-text text-xl font-extrabold tracking-tight">
-          THH Events
-        </Link>
+    <>
+      <header className="sticky top-0 z-20 border-b border-divider bg-bg/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <Link to="/" className="gradient-brand-text text-xl font-extrabold tracking-tight">
+            THH Events
+          </Link>
 
-        <nav className="hidden items-center gap-5 text-sm font-medium sm:flex">
-          {links}
-          <ThemeToggle />
-        </nav>
+          <nav className="hidden items-center gap-5 text-sm font-medium sm:flex">
+            {links}
+            <ThemeToggle />
+          </nav>
 
-        <div className="flex items-center gap-2 sm:hidden">
-          <ThemeToggle />
-          <button
-            onClick={() => setOpen(true)}
-            aria-label="Open menu"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-divider text-text"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M3 6h18M3 12h18M3 18h18" />
-            </svg>
-          </button>
+          <div className="flex items-center gap-2 sm:hidden">
+            <ThemeToggle />
+            <button
+              onClick={() => setOpen(true)}
+              aria-label="Open menu"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-divider text-text"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M3 6h18M3 12h18M3 18h18" />
+              </svg>
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
 
       {open && (
         <div className="fixed inset-0 z-30 sm:hidden">
@@ -84,6 +86,6 @@ export function Nav() {
           </nav>
         </div>
       )}
-    </header>
+    </>
   );
 }
