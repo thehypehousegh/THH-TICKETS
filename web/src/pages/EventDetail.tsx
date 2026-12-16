@@ -194,11 +194,11 @@ export function EventDetail() {
         </div>
       </div>
 
-      {event.sponsorLogos.length > 0 && (
+      {(event.sponsorLogos ?? []).length > 0 && (
         <div className="mb-6 rounded-xl border border-divider bg-surface p-4 text-center">
           <p className="mb-3 text-xs uppercase tracking-wide text-text-dim">In partnership with</p>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            {event.sponsorLogos.map((url, i) => (
+            {(event.sponsorLogos ?? []).map((url, i) => (
               <img key={i} src={url} alt="" className="h-10 rounded-md bg-white object-contain p-1" />
             ))}
           </div>
