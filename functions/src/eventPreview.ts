@@ -1,6 +1,7 @@
 import { onRequest } from 'firebase-functions/v2/https';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { imageSize } from 'image-size';
 
 if (!getApps().length) initializeApp();
 
@@ -37,6 +38,25 @@ function priceLine(ticketTypes: EventDoc['ticketTypes']): string {
   const min = Math.min(...ticketTypes.map((t) => t.price));
   const labels = ticketTypes.map((t) => t.label).join(', ');
   return `From GHS ${min.toFixed(2)} -- ${labels} available.`;
+}
+
+// Some crawlers (WhatsApp among them) appear to skip rendering an og:image
+// thumbnail at all when no og:image:width/height accompany it -- possibly
+// because they won't block on measuring the image themselves. Fetching the
+// flyer here and reading its real dimensions lets us declare them honestly.
+// Best-effort only: any failure (slow network, unreadable format) just means
+// those two extra tags are omitted, not that the whole preview breaks.
+async function getImageDimensions(url: string): Promise<{ width: number; height: number; type?: string } | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const { width, height, type } = imageSize(bytes);
+    return { width, height, type };
+  } catch (err) {
+    console.error('[eventPreview] could not read flyer image dimensions:', err);
+    return null;
+  }
 }
 
 export const eventPreview = onRequest(async (req, res) => {
@@ -79,6 +99,7 @@ export const eventPreview = onRequest(async (req, res) => {
     const description = summary.length > 200 ? `${summary.slice(0, 197)}...` : summary;
     const title = [event.name, event.venueName, dateStr].filter(Boolean).join(' -- ');
     const url = `${SITE_BASE_URL}/e/${eventId}`;
+    const imageDims = event.flyerUrl ? await getImageDimensions(event.flyerUrl) : null;
 
     const ogTags = `
     <title>${escapeHtml(title)}</title>
@@ -88,6 +109,9 @@ export const eventPreview = onRequest(async (req, res) => {
     <meta property="og:description" content="${escapeHtml(description)}" />
     <meta property="og:url" content="${url}" />
     ${event.flyerUrl ? `<meta property="og:image" content="${escapeHtml(event.flyerUrl)}" />` : ''}
+    ${imageDims ? `<meta property="og:image:width" content="${imageDims.width}" />` : ''}
+    ${imageDims ? `<meta property="og:image:height" content="${imageDims.height}" />` : ''}
+    ${imageDims?.type ? `<meta property="og:image:type" content="image/${imageDims.type}" />` : ''}
     <meta name="twitter:card" content="${event.flyerUrl ? 'summary_large_image' : 'summary'}" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
