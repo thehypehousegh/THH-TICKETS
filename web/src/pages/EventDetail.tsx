@@ -88,7 +88,7 @@ export function EventDetail() {
   }
 
   async function handleCheckout() {
-    if (!event || items.length === 0 || !buyerName.trim() || !buyerContact.trim()) return;
+    if (!event || items.length === 0 || !buyerName.trim()) return;
     if (paystackEnabled && !buyerEmail.trim()) return;
     setSubmitting(true);
     setError(null);
@@ -234,8 +234,12 @@ export function EventDetail() {
                 </p>
               </div>
             ) : (
-              <>Order received. Online payment isn't wired up yet, so the organizer will reach out via{' '}
-              {buyerContact || buyerEmail} to confirm and issue your ticket code(s).</>
+              <>
+                Order received.{' '}
+                {buyerContact || buyerEmail
+                  ? <>Online payment isn't wired up yet, so the organizer will reach out via {buyerContact || buyerEmail} to confirm and issue your ticket code(s).</>
+                  : <>Online payment isn't wired up yet -- since no contact or email was given, you'll need to reach out to the organizer yourself to confirm payment and get your ticket code(s).</>}
+              </>
             )}
           </div>
         ) : (
@@ -270,7 +274,7 @@ export function EventDetail() {
               <Field label="Full name">
                 <Input value={buyerName} onChange={(e) => setBuyerName(e.target.value)} placeholder="Your name" />
               </Field>
-              <Field label="Contact (phone)">
+              <Field label="Contact (phone, optional)">
                 <Input value={buyerContact} onChange={(e) => setBuyerContact(e.target.value)} placeholder="0XX XXX XXXX" />
               </Field>
               <Field label={paystackEnabled ? 'Email (required for payment receipt)' : 'Email (optional -- ticket code sent here too)'}>
@@ -295,7 +299,6 @@ export function EventDetail() {
               disabled={
                 items.length === 0 ||
                 !buyerName.trim() ||
-                !buyerContact.trim() ||
                 (paystackEnabled && !buyerEmail.trim()) ||
                 submitting
               }

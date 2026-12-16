@@ -261,7 +261,7 @@ function GenerateCodes({ event }: { event: EventRecord }) {
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Name"><Input value={person} onChange={(e) => setPerson(e.target.value)} required /></Field>
-          <Field label="Contact"><Input value={contact} onChange={(e) => setContact(e.target.value)} /></Field>
+          <Field label="Contact (optional)"><Input value={contact} onChange={(e) => setContact(e.target.value)} /></Field>
           <Field label="Email (optional)"><Input value={email} onChange={(e) => setEmail(e.target.value)} type="email" /></Field>
         </div>
         <div className="flex flex-wrap gap-4">
