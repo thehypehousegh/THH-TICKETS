@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 
 export function Button({
@@ -64,6 +64,78 @@ export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
       {...props}
       className={`w-full rounded-lg border border-divider bg-surface px-3 py-2.5 text-sm text-text placeholder:text-text-dim focus:border-accent focus:outline-none ${props.className ?? ''}`}
     />
+  );
+}
+
+/**
+ * A quantity input with -/+ buttons on either side. The number box stays
+ * directly typeable (not just the buttons) -- typing freely clears the
+ * preset 0 instead of fighting it, since the field tracks its own text
+ * while focused and only snaps back to a clamped number (committing it via
+ * onChange) once you leave the field or use a button.
+ */
+export function QuantityStepper({
+  value,
+  onChange,
+  min = 0,
+  max,
+}: {
+  value: number;
+  onChange: (next: number) => void;
+  min?: number;
+  max?: number;
+}) {
+  const [text, setText] = useState(String(value));
+
+  useEffect(() => {
+    setText(String(value));
+  }, [value]);
+
+  function clamp(n: number): number {
+    let v = Math.max(min, Math.floor(Number.isFinite(n) ? n : min));
+    if (max !== undefined) v = Math.min(max, v);
+    return v;
+  }
+
+  function commit(raw: string) {
+    const next = raw.trim() === '' ? min : clamp(Number(raw));
+    onChange(next);
+    setText(String(next));
+  }
+
+  function step(delta: number) {
+    onChange(clamp(value + delta));
+  }
+
+  return (
+    <div className="inline-flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => step(-1)}
+        disabled={value <= min}
+        aria-label="Decrease"
+        className="flex h-8 w-8 items-center justify-center rounded-lg border border-divider bg-surface-hi text-text disabled:opacity-40"
+      >
+        −
+      </button>
+      <input
+        type="text"
+        inputMode="numeric"
+        value={text}
+        onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ''))}
+        onBlur={(e) => commit(e.target.value)}
+        className="w-12 rounded-lg border border-divider bg-surface-hi px-1 py-1.5 text-center text-sm text-text"
+      />
+      <button
+        type="button"
+        onClick={() => step(1)}
+        disabled={max !== undefined && value >= max}
+        aria-label="Increase"
+        className="flex h-8 w-8 items-center justify-center rounded-lg border border-divider bg-surface-hi text-text disabled:opacity-40"
+      >
+        +
+      </button>
+    </div>
   );
 }
 

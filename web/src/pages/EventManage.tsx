@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { QRCodeSVG } from 'qrcode.react';
+import { QRCodeCanvas } from 'qrcode.react';
 import { useAuth } from '../data/AuthContext';
 import {
   getEvent,
@@ -18,7 +18,7 @@ import {
 import { computeEventStats } from '../utils/stats';
 import { reservationMessage } from '../utils/codes';
 import { SupportChat } from '../components/SupportChat';
-import { Button, Card, Field, Input, Tag } from '../components/ui';
+import { Button, Card, Field, Input, QuantityStepper, Tag } from '../components/ui';
 import type { BatchRecord, DiscountKind, DiscountRecord, DiscountValueType, EventRecord, PurchaseRequest, SupportThread, TicketSelection } from '../data/types';
 
 export function EventManage() {
@@ -30,6 +30,8 @@ export function EventManage() {
   const [requests, setRequests] = useState<PurchaseRequest[]>([]);
   const [openBatch, setOpenBatch] = useState<string | null>(null);
   const [thread, setThread] = useState<SupportThread | null>(null);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const canvasRefs = useRef<Map<string, HTMLCanvasElement>>(new Map());
 
   useEffect(() => {
     if (!eventId) return;
@@ -56,6 +58,35 @@ export function EventManage() {
   const isAdminViewer = organizer?.isAdmin && !isOwner;
 
   if (!event) return <div className="mx-auto max-w-4xl px-4 py-16 text-text-dim">Loading...</div>;
+
+  async function handleShare(b: BatchRecord) {
+    if (!event) return;
+    setShareNote(null);
+    const message = reservationMessage(event, b);
+    try {
+      const files: File[] = [];
+      for (const c of b.codes) {
+        const canvas = canvasRefs.current.get(c.id);
+        if (!canvas) continue;
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (blob) files.push(new File([blob], `${c.code}.png`, { type: 'image/png' }));
+      }
+      if (files.length > 0 && navigator.canShare?.({ files })) {
+        await navigator.share({ files, text: message, title: event.name });
+      } else if (navigator.share) {
+        await navigator.share({ text: message, title: event.name });
+        setShareNote("Shared the message -- this browser can't attach images here, so save/share the QR separately (long-press it, or screenshot).");
+      } else {
+        await navigator.clipboard.writeText(message);
+        setShareNote("Sharing isn't supported in this browser -- copied the message instead.");
+      }
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') {
+        console.error('[EventManage] share failed:', err);
+        setShareNote('Could not share -- try Copy reservation message instead.');
+      }
+    }
+  }
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -104,19 +135,33 @@ export function EventManage() {
                   <div className="mt-3 flex flex-wrap gap-3 border-t border-divider pt-3">
                     {b.codes.map((c) => (
                       <div key={c.id} className="flex flex-col items-center gap-1 rounded-lg border border-divider p-2">
-                        <QRCodeSVG value={c.code} size={96} bgColor="transparent" fgColor="#e9e9ed" />
+                        <QRCodeCanvas
+                          value={c.code}
+                          size={96}
+                          bgColor="transparent"
+                          fgColor="#e9e9ed"
+                          ref={(el) => {
+                            if (el) canvasRefs.current.set(c.id, el);
+                            else canvasRefs.current.delete(c.id);
+                          }}
+                        />
                         <p className="font-mono text-xs text-text">{c.code}</p>
                         <p className="text-[11px] text-text-dim">{c.type}</p>
                         <Tag variant={c.usedAt ? 'good' : 'outline'}>{c.usedAt ? 'Checked in' : 'Not checked in'}</Tag>
                       </div>
                     ))}
-                    <Button
-                      variant="ghost"
-                      onClick={() => navigator.clipboard.writeText(reservationMessage(event, b))}
-                      className="self-start"
-                    >
-                      Copy reservation message
-                    </Button>
+                    <div className="flex w-full flex-wrap items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        onClick={() => navigator.clipboard.writeText(reservationMessage(event, b))}
+                      >
+                        Copy reservation message
+                      </Button>
+                      <Button variant="secondary" onClick={() => handleShare(b)}>
+                        Share
+                      </Button>
+                      {shareNote && <p className="w-full text-xs text-text-dim">{shareNote}</p>}
+                    </div>
                   </div>
                 )}
               </div>
@@ -219,18 +264,12 @@ function GenerateCodes({ event }: { event: EventRecord }) {
           <Field label="Contact"><Input value={contact} onChange={(e) => setContact(e.target.value)} /></Field>
           <Field label="Email (optional)"><Input value={email} onChange={(e) => setEmail(e.target.value)} type="email" /></Field>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-4">
           {event.ticketTypes.map((t) => (
-            <label key={t.id} className="flex items-center gap-2 text-sm text-text-dim">
+            <div key={t.id} className="flex items-center gap-2 text-sm text-text-dim">
               {t.label}
-              <input
-                type="number"
-                min={0}
-                value={quantities[t.id] ?? 0}
-                onChange={(e) => setQuantities((q) => ({ ...q, [t.id]: Math.max(0, Number(e.target.value)) }))}
-                className="w-16 rounded-lg border border-divider bg-surface-hi px-2 py-1 text-center text-text"
-              />
-            </label>
+              <QuantityStepper value={quantities[t.id] ?? 0} onChange={(n) => setQuantities((q) => ({ ...q, [t.id]: n }))} />
+            </div>
           ))}
         </div>
         <Button type="submit" disabled={saving} className="self-start">{saving ? 'Generating...' : 'Generate codes'}</Button>

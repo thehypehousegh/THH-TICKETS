@@ -4,7 +4,7 @@ import { getEvent, getOrganizer, getPublicDiscounts, findDiscountByCode, submitP
 import { describeEventTiming } from '../utils/eventTiming';
 import { longWhen } from '../utils/codes';
 import { PAYSTACK_PUBLIC_KEY, payWithPaystack, generatePaystackReference } from '../paystack';
-import { Button, Card, Field, Input } from '../components/ui';
+import { Button, Card, Field, Input, QuantityStepper } from '../components/ui';
 import type { DiscountRecord, EventRecord, OrganizerProfile, PurchaseRequestItem } from '../data/types';
 
 function formatExpiry(dateStr: string): string {
@@ -254,13 +254,7 @@ export function EventDetail() {
                     <p className="font-medium text-text">{t.label}</p>
                     <p className="text-sm text-text-dim">GHS {t.price.toFixed(2)}</p>
                   </div>
-                  <input
-                    type="number"
-                    min={0}
-                    value={quantities[t.id] ?? 0}
-                    onChange={(e) => setQuantities((q) => ({ ...q, [t.id]: Math.max(0, Number(e.target.value)) }))}
-                    className="w-16 rounded-lg border border-divider bg-surface-hi px-2 py-1.5 text-center text-text"
-                  />
+                  <QuantityStepper value={quantities[t.id] ?? 0} onChange={(n) => setQuantities((q) => ({ ...q, [t.id]: n }))} />
                 </div>
               ))}
             </div>
