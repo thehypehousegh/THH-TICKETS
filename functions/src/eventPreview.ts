@@ -69,6 +69,12 @@ function scaledDimensions(width: number, height: number): { width: number; heigh
 export const eventPreview = onRequest(async (req, res) => {
   const eventId = req.path.match(/^\/e\/([^/]+)/)?.[1];
   const userAgent = req.get('user-agent') ?? '';
+  const isCrawler = CRAWLER_UA.test(userAgent);
+  // Temporary diagnostic -- logs every request's real user-agent so we can
+  // see exactly what WhatsApp's actual fetcher sends (as opposed to the
+  // "WhatsApp/2.23.20.0 A" string used to simulate it via curl), in case
+  // it isn't matching CRAWLER_UA at all. Safe to remove once that's known.
+  console.log(`[eventPreview] eventId=${eventId ?? '(none)'} isCrawler=${isCrawler} userAgent="${userAgent}"`);
 
   let realHtml: string;
   try {
@@ -79,7 +85,7 @@ export const eventPreview = onRequest(async (req, res) => {
     return;
   }
 
-  if (!eventId || !CRAWLER_UA.test(userAgent)) {
+  if (!eventId || !isCrawler) {
     res.set('Cache-Control', 'public, max-age=60');
     res.status(200).send(realHtml);
     return;
