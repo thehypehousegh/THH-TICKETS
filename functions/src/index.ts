@@ -6,6 +6,7 @@ export { deleteAccount } from './deleteAccount';
 export { verifyPaystackPayment } from './paystack';
 export { onBatchCreatedSendSms } from './sms';
 export { eventPreview } from './eventPreview';
+export { ogImage } from './ogImage';
 
 const groqApiKey = defineSecret('GROQ_API_KEY');
 

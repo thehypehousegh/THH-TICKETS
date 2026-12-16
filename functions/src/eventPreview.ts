@@ -1,7 +1,8 @@
 import { onRequest } from 'firebase-functions/v2/https';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { imageSize } from 'image-size';
+import { Jimp } from 'jimp';
+import { OG_IMAGE_MAX_WIDTH } from './ogImage';
 
 if (!getApps().length) initializeApp();
 
@@ -42,21 +43,27 @@ function priceLine(ticketTypes: EventDoc['ticketTypes']): string {
 
 // Some crawlers (WhatsApp among them) appear to skip rendering an og:image
 // thumbnail at all when no og:image:width/height accompany it -- possibly
-// because they won't block on measuring the image themselves. Fetching the
-// flyer here and reading its real dimensions lets us declare them honestly.
-// Best-effort only: any failure (slow network, unreadable format) just means
-// those two extra tags are omitted, not that the whole preview breaks.
-async function getImageDimensions(url: string): Promise<{ width: number; height: number; type?: string } | null> {
+// because they won't block on measuring the image themselves. Reading the
+// flyer's real dimensions (via Jimp, the same library ogImage.ts uses to
+// actually resize it) lets us declare them honestly. Best-effort only: any
+// failure (slow network, unreadable format) just means those two extra tags
+// are omitted, not that the whole preview breaks.
+async function getImageDimensions(url: string): Promise<{ width: number; height: number } | null> {
   try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    const { width, height, type } = imageSize(bytes);
-    return { width, height, type };
+    const image = await Jimp.read(url);
+    return { width: image.width, height: image.height };
   } catch (err) {
     console.error('[eventPreview] could not read flyer image dimensions:', err);
     return null;
   }
+}
+
+// Matches what ogImage.ts actually serves, so the declared dimensions are
+// for the resized/recompressed image og:image points at, not the original.
+function scaledDimensions(width: number, height: number): { width: number; height: number } {
+  if (width <= OG_IMAGE_MAX_WIDTH) return { width, height };
+  const scale = OG_IMAGE_MAX_WIDTH / width;
+  return { width: OG_IMAGE_MAX_WIDTH, height: Math.round(height * scale) };
 }
 
 export const eventPreview = onRequest(async (req, res) => {
@@ -100,6 +107,8 @@ export const eventPreview = onRequest(async (req, res) => {
     const title = [event.name, event.venueName, dateStr].filter(Boolean).join(' -- ');
     const url = `${SITE_BASE_URL}/e/${eventId}`;
     const imageDims = event.flyerUrl ? await getImageDimensions(event.flyerUrl) : null;
+    const ogImageUrl = event.flyerUrl ? `${SITE_BASE_URL}/og-image/${eventId}.jpg` : null;
+    const scaledDims = imageDims ? scaledDimensions(imageDims.width, imageDims.height) : null;
 
     const ogTags = `
     <title>${escapeHtml(title)}</title>
@@ -108,14 +117,14 @@ export const eventPreview = onRequest(async (req, res) => {
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
     <meta property="og:url" content="${url}" />
-    ${event.flyerUrl ? `<meta property="og:image" content="${escapeHtml(event.flyerUrl)}" />` : ''}
-    ${imageDims ? `<meta property="og:image:width" content="${imageDims.width}" />` : ''}
-    ${imageDims ? `<meta property="og:image:height" content="${imageDims.height}" />` : ''}
-    ${imageDims?.type ? `<meta property="og:image:type" content="image/${imageDims.type}" />` : ''}
-    <meta name="twitter:card" content="${event.flyerUrl ? 'summary_large_image' : 'summary'}" />
+    ${ogImageUrl ? `<meta property="og:image" content="${escapeHtml(ogImageUrl)}" />` : ''}
+    ${scaledDims ? `<meta property="og:image:width" content="${scaledDims.width}" />` : ''}
+    ${scaledDims ? `<meta property="og:image:height" content="${scaledDims.height}" />` : ''}
+    ${ogImageUrl ? `<meta property="og:image:type" content="image/jpeg" />` : ''}
+    <meta name="twitter:card" content="${ogImageUrl ? 'summary_large_image' : 'summary'}" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
-    ${event.flyerUrl ? `<meta name="twitter:image" content="${escapeHtml(event.flyerUrl)}" />` : ''}`;
+    ${ogImageUrl ? `<meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />` : ''}`;
 
     const html = realHtml.replace(/<title>.*?<\/title>/i, '').replace('</head>', `${ogTags}\n  </head>`);
 

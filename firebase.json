@@ -8,6 +8,10 @@
         "function": "eventPreview"
       },
       {
+        "source": "/og-image/**",
+        "function": "ogImage"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }
